@@ -114,6 +114,9 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
         <div class="admin-menu">
             <?= $this->element('Menu/admin') ?>
         </div>
+        <?php if ($systemMenu = \Cake\Core\Configure::read('Menu.systemElement')) : ?>
+            <?= $this->element($systemMenu, ['surface' => 'admin', 'account' => false]) ?>
+        <?php endif; ?>
     </aside>
 
     <!-- Main Content -->

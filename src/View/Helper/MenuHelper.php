@@ -22,6 +22,7 @@ class MenuHelper extends Helper
     private ?ItemInterface $adminMenu = null;
     private ?ItemInterface $mainMenu = null;
 
+    /** Build the admin tree for the current view. */
     public function adminMenu(): ItemInterface
     {
         if ($this->adminMenu !== null) {
@@ -30,6 +31,10 @@ class MenuHelper extends Helper
 
         $menu = $this->IcingsMenu->create('admin');
         $this->adminMenu = $menu;
+        if ($this->populateManaged($menu, 'admin')) {
+            return $menu;
+        }
+
         foreach ((array)Configure::read('Menu.adminAdapters', []) as $adapter) {
             if (!is_string($adapter) || !is_callable([$adapter, 'getAdminMenuItems'])) {
                 continue;
@@ -42,14 +47,36 @@ class MenuHelper extends Helper
         return $menu;
     }
 
+    /** Build the app tree for the current view. */
     public function mainMenu(): ItemInterface
     {
-        return $this->mainMenu ??= $this->IcingsMenu->create('main');
+        if ($this->mainMenu === null) {
+            $this->mainMenu = $this->IcingsMenu->create('main');
+            $this->populateManaged($this->mainMenu, 'app');
+        }
+
+        return $this->mainMenu;
     }
 
-    private function addItem(ItemInterface $parent, array $item, string $adapter): bool
+    /** Replace the surface when the provider returns a tree, including an empty one. */
+    private function populateManaged(ItemInterface $menu, string $surface): bool
     {
-        if (!$this->isAllowed($item, $adapter)) {
+        $provider = Configure::read('Menu.treeProvider');
+        $items = is_callable($provider) ? $provider($this->getView()->getRequest(), $surface) : null;
+        if ($items === null) {
+            return false;
+        }
+        foreach ($items as $item) {
+            $this->addItem($menu, $item, null);
+        }
+
+        return true;
+    }
+
+    /** Add a resolved or legacy item and its children. */
+    private function addItem(ItemInterface $parent, array $item, ?string $adapter): bool
+    {
+        if ($adapter !== null && !$this->isAllowed($item, $adapter)) {
             return false;
         }
 
@@ -58,8 +85,11 @@ class MenuHelper extends Helper
             return false;
         }
         $route = $item['route'] ?? '#';
-        $uri = is_array($route) ? Router::url($route) : (string)$route;
+        $uri = $adapter === null ? $route : (is_array($route) ? Router::url($route) : (string)$route);
         $child = $parent->addChild($id, ['label' => (string)$item['label'], 'uri' => $uri]);
+        if ($adapter === null) {
+            $child->setExtra('managedNavigation', true);
+        }
         $icon = (string)($item['icon'] ?? '');
         if ($icon !== '') {
             $child->setExtra('templateVars', ['icon' => '<span uk-icon="icon: ' . h($icon) . '"></span>']);
@@ -77,6 +107,7 @@ class MenuHelper extends Helper
         return true;
     }
 
+    /** Preserve the legacy adapter and controller authorization rules. */
     private function isAllowed(array $item, string $adapter): bool
     {
         $auth = $item['auth'] ?? [];

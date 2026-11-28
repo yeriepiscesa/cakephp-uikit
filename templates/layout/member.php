@@ -27,6 +27,12 @@ $siteName = (string)\Cake\Core\Configure::read('Uikit.siteName', 'Application');
                 <?= $this->element($languageSwitcher) ?>
             <?php endif; ?>
 
+                <?php if (is_callable(\Cake\Core\Configure::read('Menu.treeProvider'))) : ?>
+                    <?= $this->element('Menu/main') ?>
+                <?php endif; ?>
+                <?php if ($systemMenu = \Cake\Core\Configure::read('Menu.systemElement')) : ?>
+                    <?= $this->element($systemMenu, ['surface' => 'app', 'account' => false]) ?>
+                <?php endif; ?>
                 <a class="uk-navbar-item" href="<?= h($this->Url->build([
                     'plugin' => 'CakeDC/Users', 'prefix' => false, 'controller' => 'Users', 'action' => 'profile',
                 ])) ?>"><?= __d('cake_d_c/users', 'Profile') ?></a>

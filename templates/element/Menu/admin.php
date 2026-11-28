@@ -21,13 +21,17 @@ if ($menu) {
     // Fallback: on add/edit/view pages there's no exact match.
     // Find the deepest menu item whose URI is a prefix of the current request path.
     if ($currentItem === null) {
-        $currentPath = rtrim((string)$this->request->getUri()->getPath(), '/');
+        $request = $this->getRequest();
+        $currentPath = rtrim($request->getAttribute('base') . $request->getUri()->getPath(), '/');
         $findByPrefix = function (iterable $items) use (&$findByPrefix, $currentPath) {
             $best = null;
             $bestLen = 0;
             foreach ($items as $item) {
                 // Recurse into children first (prefer more specific match)
-                if ($item->hasChildren()) {
+                if (!$item->isDisplayed()) {
+                    continue;
+                }
+                if ($item->hasChildren() && $item->getDisplayChildren()) {
                     $found = $findByPrefix($item->getChildren());
                     if ($found !== null) {
                         $uri = rtrim((string)$found->getUri(), '/');
@@ -100,8 +104,9 @@ if ($menu) {
         
         // Build link
         $link = sprintf(
-            '<a href="%s">%s<span class="menu-text">%s</span>%s</a>',
+            '<a href="%s"%s>%s<span class="menu-text">%s</span>%s</a>',
             h($item->getUri() ?? '#'),
+            $isCurrent ? ' aria-current="page"' : '',
             $icon,
             h($item->getLabel()),
             $arrow
@@ -112,6 +117,13 @@ if ($menu) {
         if ($isParent && $item->getDisplayChildren()) {
             $submenuHiddenAttr = $isActiveTrail ? '' : ' hidden';
             $submenuHtml = '<ul class="uk-nav-sub"' . $submenuHiddenAttr . '>';
+            if ($item->getExtra('managedNavigation') && $item->getUri() && $item->getUri() !== '#') {
+                $submenuHtml .= sprintf(
+                    '<li><a href="%s">%s</a></li>',
+                    h($item->getUri()),
+                    h($item->getLabel()),
+                );
+            }
             foreach ($item->getChildren() as $child) {
                 $submenuHtml .= $renderMenuItem($child);
             }

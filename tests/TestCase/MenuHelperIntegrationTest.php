@@ -13,6 +13,7 @@ use Uikit\View\Helper\MenuHelper;
 class MenuHelperIntegrationTest extends TestCase
 {
     private mixed $previousAdapters;
+    private mixed $previousProvider;
 
     public static function setUpBeforeClass(): void
     {
@@ -24,12 +25,15 @@ class MenuHelperIntegrationTest extends TestCase
     protected function setUp(): void
     {
         $this->previousAdapters = Configure::read('Menu.adminAdapters');
+        $this->previousProvider = Configure::read('Menu.treeProvider');
+        Configure::delete('Menu.treeProvider');
         Configure::write('Menu.adminAdapters', [MenuTestAdapter::class]);
     }
 
     protected function tearDown(): void
     {
         Configure::write('Menu.adminAdapters', $this->previousAdapters);
+        Configure::write('Menu.treeProvider', $this->previousProvider);
     }
 
     public function testAdapterItemsRespectPermissionAndRender(): void
@@ -48,6 +52,31 @@ class MenuHelperIntegrationTest extends TestCase
         $html = $view->element('Uikit.Menu/admin');
         self::assertStringContainsString('Visible', $html);
         self::assertStringNotContainsString('Hidden', $html);
+    }
+
+    public function testManagedSurfaceHonorsEmptyReplacementAndUrlVoter(): void
+    {
+        $request = (new ServerRequest(['url' => '/active', 'query' => ['page' => '2']]))
+            ->withAttribute('identity', new MenuTestIdentity());
+        Configure::write('Menu.treeProvider', static fn(ServerRequest $request, string $surface): array => match ($surface) {
+            'admin' => [],
+            'app' => [
+                [
+                    'id' => 'parent',
+                    'label' => 'Parent',
+                    'children' => [['id' => 'leaf', 'label' => 'Current', 'route' => '/active']],
+                ],
+            ],
+        });
+        $view = new AppView($request);
+        $menu = $view->helpers()->get('Menu');
+        self::assertFalse($menu->adminMenu()->hasChildren());
+        self::assertSame('leaf', $menu->IcingsMenu->getCurrentItem($menu->mainMenu())?->getName());
+        self::assertStringContainsString('<details open>', $view->element('Uikit.Menu/main'));
+        Configure::write('Menu.treeProvider', static fn(): ?array => null);
+        $legacy = (new AppView($request))->helpers()->get('Menu');
+        self::assertNotNull($legacy->adminMenu()->getChild('section'));
+        self::assertFalse($legacy->mainMenu()->hasChildren());
     }
 
     public function testAccountingPermissionWithoutTenantIsDenied(): void

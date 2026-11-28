@@ -46,6 +46,7 @@ function syncToggle() {
         ? sidebar.classList.contains('mobile-open')
         : !document.body.classList.contains('toolbar-mode');
     button.setAttribute('aria-expanded', String(expanded));
+    sidebar.inert = window.innerWidth <= breakpoint && !expanded;
     document.body.classList.toggle('mobile-nav-open', window.innerWidth <= breakpoint && expanded);
 }
 

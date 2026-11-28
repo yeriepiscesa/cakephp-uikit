@@ -44,6 +44,9 @@ $siteName = 'Travel';
             <?php endif; ?>
 
             <?= $this->element('Menu/main') ?>
+            <?php if ($systemMenu = \Cake\Core\Configure::read('Menu.systemElement')) : ?>
+                <?= $this->element($systemMenu, ['surface' => 'app', 'account' => true]) ?>
+            <?php endif; ?>
         </div>
     </nav>
 

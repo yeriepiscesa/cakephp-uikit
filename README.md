@@ -222,6 +222,12 @@ Plugin lain atau view class kustom dapat memuat helper dengan `$this->loadHelper
 
 Untuk menu publik, `$this->Menu->mainMenu()` menyediakan tree Icings/Menu yang dapat diisi oleh host. `adminMenu()` mengembalikan tree admin yang telah dibangun. `$this->Menu->IcingsMenu` menyediakan helper Icings/Menu bila diperlukan.
 
+### Penyedia menu runtime
+
+Host dapat mendaftarkan callable `Menu.treeProvider` dengan parameter `ServerRequest` dan permukaan `admin` atau `app`. Setiap entri menggunakan `id`, `label`, `route` dan `children`. Gunakan array routing CakePHP atau path yang relatif terhadap basis aplikasi. Callable mengembalikan `null` untuk mendelegasikan ke renderer lama, atau array untuk mengganti seluruh pohon, termasuk array kosong. Penyedia membatasi pohon sesuai otorisasi domain. Uikit memakai matcher dan voter Icings/Menu untuk menentukan jalur aktif dan menyimpan pohon selama satu render view.
+
+Host dapat mendaftarkan elemen `Menu.systemElement` untuk tautan sistem terpisah. Elemen menerima `surface` dan `account`. Nilai `account` aktif pada layout publik default. Layout admin dan member sudah memiliki tautan profil dan logout.
+
 ## User template examples
 
 Uikit automatically selects the auth templates in `templates/examples/users/auth/CakeDC/Users/Users/` for the corresponding unprefixed CakeDC/Users actions, unless the controller selects another theme or an explicit template. To override one, create `templates/plugin/CakeDC/Users/Users/<template>.php` in the host; the host template takes priority. Other actions retain their normal CakePHP template resolution. Admin and member examples still need to be copied into the host application if desired. The Al Irsyad Admin host provides `bin/cake install_user_templates`, which copies examples without overwriting existing files unless `--force` is supplied.

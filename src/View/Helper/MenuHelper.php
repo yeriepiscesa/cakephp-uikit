@@ -7,6 +7,7 @@ use Cake\Core\Configure;
 use Cake\Routing\Router;
 use Cake\View\Helper;
 use Knp\Menu\ItemInterface;
+use Laminas\Diactoros\Uri;
 
 /**
  * Builds shared menu trees from adapters registered by domain plugins.
@@ -56,6 +57,46 @@ class MenuHelper extends Helper
         }
 
         return $this->mainMenu;
+    }
+
+    /**
+     * Build a surface tree from the host's approved canonical URLs.
+     *
+     * @param string $surface Stable surface identifier.
+     * @param list<array> $items Resolved menu entries with id, label, URL and children.
+     * @return \Knp\Menu\ItemInterface
+     */
+    public function surfaceMenu(string $surface, array $items): ItemInterface
+    {
+        $menu = $this->IcingsMenu->create('surface-' . $surface);
+        $request = $this->getView()->getRequest();
+        $current = $request->getUri()->withQuery('')->withFragment('');
+        $current = $current->withPath($request->getAttribute('base', '') . ($current->getPath() ?: '/'));
+        $this->populateSurface($menu, $items, (string)$current);
+
+        return $menu;
+    }
+
+    /** Preserve full origin and path when marking entries current. */
+    private function populateSurface(ItemInterface $parent, array $items, string $current): void
+    {
+        foreach ($items as $item) {
+            $url = $item['url'] ?? null;
+            $isCurrent = false;
+            if ($url !== null) {
+                $uri = new Uri($url);
+                if ($uri->getScheme() !== 'https' || $uri->getHost() === '' || $uri->getUserInfo() !== '') {
+                    continue;
+                }
+                $isCurrent = (string)$uri->withQuery('')->withFragment('') === $current;
+            }
+            $child = $parent->addChild($item['id'], ['label' => $item['label'], 'uri' => $url ?? '#']);
+            $child->setCurrent($isCurrent)->setExtra('managedNavigation', true);
+            $this->populateSurface($child, $item['children'], $current);
+            if ($url === null && !$child->hasChildren()) {
+                $parent->removeChild($child);
+            }
+        }
     }
 
     /** Replace the surface when the provider returns a tree, including an empty one. */

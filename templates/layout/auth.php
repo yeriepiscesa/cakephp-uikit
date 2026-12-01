@@ -7,7 +7,7 @@
 
 use Cake\Core\Configure;
 
-$siteName = (string)\Cake\Core\Configure::read('Uikit.siteName', 'Application');
+$siteName = $platformShell['siteName'] ?? (string)Configure::read('Uikit.siteName', 'Application');
 ?>
 <!DOCTYPE html>
 <html lang="<?= h(str_replace('_', '-', \Cake\I18n\I18n::getLocale())) ?>">
@@ -36,7 +36,6 @@ $siteName = (string)\Cake\Core\Configure::read('Uikit.siteName', 'Application');
 <body>
 <!-- Main Content -->
 <?php
-$siteName = (string)Configure::read('Uikit.siteName', 'Application');
 $tagline = (string)Configure::read('Uikit.branding.tagline', __('Workspace'));
 $loginImage = Configure::read('Uikit.branding.loginImage');
 $logo = Configure::read('Uikit.branding.logo');
@@ -45,7 +44,7 @@ $logo = Configure::read('Uikit.branding.logo');
     <section class="theme-login-story">
         <?php if ($loginImage): ?><img class="theme-login-image" src="<?= h($this->Url->build((string)$loginImage)) ?>" alt=""><?php endif; ?>
         <div class="theme-login-story-content">
-            <a class="theme-brand theme-brand-light" href="<?= h($this->Url->build('/')) ?>">
+            <a class="theme-brand theme-brand-light" href="<?= h($platformShell['home'] ?? $this->Url->build('/')) ?>">
                 <?php if ($logo): ?><img class="theme-brand-logo" src="<?= h($this->Url->build((string)$logo)) ?>" alt=""><?php else: ?><span class="theme-brand-mark" aria-hidden="true">&#10022;</span><?php endif; ?>
                 <span><?= h($siteName) ?><small><?= h($tagline) ?></small></span>
             </a>

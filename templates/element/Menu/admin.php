@@ -10,17 +10,18 @@
 // This element only renders menu trees; feature/menu definitions are provided by adapters (eg. Cms plugin).
 
 // Access Icings Menu helper via the MenuHelper dependency
-$menu = $this->Menu->adminMenu();
+$surfaceMenu = isset($menu);
+$menu = $menu ?? $this->Menu->adminMenu();
 $icingsMenu = $this->Menu->IcingsMenu;
 
 if ($menu) {
     
     // Get current active item (exact URL match)
-    $currentItem = $icingsMenu->getCurrentItem('admin');
+    $currentItem = $icingsMenu->getCurrentItem($menu);
 
     // Fallback: on add/edit/view pages there's no exact match.
     // Find the deepest menu item whose URI is a prefix of the current request path.
-    if ($currentItem === null) {
+    if ($currentItem === null && !$surfaceMenu) {
         $request = $this->getRequest();
         $currentPath = rtrim($request->getAttribute('base') . $request->getUri()->getPath(), '/');
         $findByPrefix = function (iterable $items) use (&$findByPrefix, $currentPath) {

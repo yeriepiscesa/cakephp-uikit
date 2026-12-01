@@ -4,7 +4,10 @@
  * @var \App\View\AppView $this
  */
 
-$siteName = (string)\Cake\Core\Configure::read('Uikit.siteName', 'Application');
+$siteName = $platformShell['siteName'] ?? (string)\Cake\Core\Configure::read('Uikit.siteName', 'Application');
+$platform = isset($platformShell);
+$home = $platform ? $platformShell['home'] : $this->Url->build('/');
+$surfaceLabel = $platformShell['label'] ?? __('Admin');
 $user = $this->getRequest()->getAttribute('identity');
 $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
     ? ['plugin' => 'BusinessUsers', 'prefix' => 'Admin', 'controller' => 'Users', 'action' => 'profile']
@@ -16,7 +19,7 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>
-        <?= h($siteName) ?> - Admin:
+        <?= h($siteName) ?> - <?= h($surfaceLabel) ?>:
         <?= $this->fetch('title') ?>
     </title>
     <?= $this->Html->meta('icon') ?>
@@ -59,9 +62,14 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
                         <span uk-icon="icon: menu; ratio: 1.2"></span>
                     </button>
                 </div>
-                <a class="uk-navbar-item uk-logo" href="<?= $this->Url->build('/') ?>">
-                    <strong><?= h($siteName) ?></strong> <span class="uk-text-muted uk-text-small"><?= __('Admin') ?></span>
-                </a>
+                <?php if ($home !== null): ?>
+                    <a class="uk-navbar-item uk-logo" href="<?= h($home) ?>">
+                        <strong><?= h($siteName) ?></strong>
+                        <span class="uk-text-muted uk-text-small<?= $platform ? ' uk-visible@s' : '' ?>">
+                            <?= h($surfaceLabel) ?>
+                        </span>
+                    </a>
+                <?php endif; ?>
             </div>
 
             <div class="uk-navbar-right">
@@ -69,6 +77,18 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
                 <?= $this->element($languageSwitcher) ?>
             <?php endif; ?>
 
+                <?php if ($platform): ?>
+                    <div class="admin-account">
+                        <button class="admin-account-trigger uk-button uk-button-text" type="button"
+                            aria-label="<?= h(__('Account menu')) ?>" aria-haspopup="true">
+                            <span uk-icon="icon: user" aria-hidden="true"></span>
+                            <span class="uk-visible@s"><?= h(__('Account menu')) ?></span>
+                        </button>
+                        <div uk-dropdown="mode: click; pos: bottom-right">
+                            <?= $this->fetch('platformAccount') ?>
+                        </div>
+                    </div>
+                <?php else: ?>
                 <div class="admin-account">
                     <a class="admin-account-trigger" href="#admin-account-menu" aria-label="<?= h(__('Account menu')) ?>">
                         <span class="admin-account-initial"><?= h(strtoupper(substr((string)($user->first_name ?? $user->email ?? 'A'), 0, 1))) ?></span>
@@ -82,18 +102,34 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
                         </ul>
                     </div>
                 </div>
+                <?php endif; ?>
             </div>
         </nav>
     </header>
 
     <!-- Sidebar -->
     <aside class="admin-sidebar" id="adminSidebar">
-        <a class="theme-brand theme-brand-light" href="<?= h($this->Url->build('/')) ?>">
+        <?php if ($home !== null): ?>
+        <a class="theme-brand theme-brand-light" href="<?= h($home) ?>">
             <?php if ($logo = \Cake\Core\Configure::read('Uikit.branding.logo')): ?>
                 <img class="theme-brand-logo" src="<?= h($this->Url->build((string)$logo)) ?>" alt="">
             <?php else: ?><span class="theme-brand-mark" aria-hidden="true">✦</span><?php endif; ?>
-            <span><?= h($siteName) ?><small><?= h((string)\Cake\Core\Configure::read('Uikit.branding.tagline', __('Workspace'))) ?></small></span>
+            <span><?= h($siteName) ?><small><?= h($platform
+                ? $surfaceLabel
+                : (string)\Cake\Core\Configure::read('Uikit.branding.tagline', __('Workspace'))) ?></small></span>
         </a>
+        <?php endif; ?>
+        <?php if ($platform): ?>
+            <?php if ($platformShell['switches']): ?>
+                <nav class="uk-margin-small" aria-label="<?= h(__('Switch surface')) ?>">
+                    <ul class="uk-nav uk-nav-default">
+                        <?php foreach ($platformShell['switches'] as $choice): ?>
+                            <li><?= $this->Html->link($choice['label'], $choice['url']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </nav>
+            <?php endif; ?>
+        <?php else: ?>
         <!-- User Info -->
         <div class="admin-user-info">
             <a class="admin-user-avatar" href="<?= h($this->Url->build($profileUrl)) ?>" aria-label="<?= h(__('Go to profile')) ?>">
@@ -109,12 +145,23 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
             <h4 class="admin-user-name uk-margin-remove"><a href="<?= h($this->Url->build($profileUrl)) ?>"><?= h($user ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->email : __('Admin User')) ?></a></h4>
             <p class="admin-user-role uk-margin-remove"><?= h($user->role ?? __('Administrator')) ?></p>
         </div>
+        <?php endif; ?>
 
         <!-- Menu -->
-        <div class="admin-menu">
-            <?= $this->element('Menu/admin') ?>
-        </div>
-        <?php if ($systemMenu = \Cake\Core\Configure::read('Menu.systemElement')) : ?>
+        <?php if ($platform): ?>
+            <nav class="admin-menu" aria-label="<?= h(__('Navigation')) ?>">
+                <?php if ($platformShell['menu']): ?>
+                    <?= $this->element('Uikit.Menu/admin', [
+                        'menu' => $this->Menu->surfaceMenu($platformShell['surface'], $platformShell['menu']),
+                    ]) ?>
+                <?php else: ?>
+                    <p class="uk-text-small uk-padding-small"><?= h(__('No navigation available.')) ?></p>
+                <?php endif; ?>
+            </nav>
+        <?php else: ?>
+            <div class="admin-menu"><?= $this->element('Menu/admin') ?></div>
+        <?php endif; ?>
+        <?php if (!$platform && ($systemMenu = \Cake\Core\Configure::read('Menu.systemElement'))) : ?>
             <?= $this->element($systemMenu, ['surface' => 'admin', 'account' => false]) ?>
         <?php endif; ?>
     </aside>
@@ -133,12 +180,14 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
                 );
                 ?>
                 <nav class="admin-breadcrumb" aria-label="<?= h(__('Breadcrumb')) ?>">
-                    <?= $this->Html->link(__('Dashboard'), '/admin') ?>
-                    <?php if (in_array($currentAction, ['add', 'edit', 'view'], true)): ?>
+                    <?php if (!$platform || $home !== null): ?>
+                        <?= $this->Html->link($platform ? $surfaceLabel : __('Dashboard'), $platform ? $home : '/admin') ?>
                         <span aria-hidden="true">/</span>
-                        <?= $this->Html->link($controllerLabel, $returnUrl ?? ['action' => 'index']) ?>
                     <?php endif; ?>
-                    <span aria-hidden="true">/</span>
+                    <?php if (!$platform && in_array($currentAction, ['add', 'edit', 'view'], true)): ?>
+                        <?= $this->Html->link($controllerLabel, $returnUrl ?? ['action' => 'index']) ?>
+                        <span aria-hidden="true">/</span>
+                    <?php endif; ?>
                     <span aria-current="page"><?= h(strip_tags($this->fetch('title'))) ?></span>
                 </nav>
             <?php endif; ?>
@@ -146,9 +195,9 @@ $profileUrl = \Cake\Core\Plugin::isLoaded('BusinessUsers')
             <div class="admin-page-header uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">
                 <div>
                 <?php if ($this->fetch('title')): ?>
-                    <h2 class="uk-margin-remove">
+                    <<?= $platform ? 'h1' : 'h2' ?> class="uk-margin-remove">
                         <?= $this->fetch('title') ?>
-                    </h2>
+                    </<?= $platform ? 'h1' : 'h2' ?>>
                 <?php endif; ?>
                 <?php if ($this->fetch('subtitle')): ?>
                     <p class="admin-page-subtitle"><?= $this->fetch('subtitle') ?></p>

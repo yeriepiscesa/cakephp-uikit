@@ -1,5 +1,5 @@
 <?php
-$menu = $this->Menu->mainMenu();
+$menu = $menu ?? $this->Menu->mainMenu();
 $current = $this->Menu->IcingsMenu->getCurrentItem($menu);
 $trail = [];
 for ($item = $current; $item !== null; $item = $item->getParent()) {

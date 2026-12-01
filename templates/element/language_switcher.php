@@ -9,7 +9,7 @@ $currentLabel = $languages[$locale] ?? $languages['en_US'];
 <nav class="language-switcher" aria-label="<?= h(__('Language')) ?>">
     <button class="language-switcher__trigger" type="button" aria-label="<?= h(__('Language')) ?>" aria-haspopup="true">
         <span uk-icon="icon: world" aria-hidden="true"></span>
-        <span><?= h($currentLabel) ?></span>
+        <span<?= isset($platformShell) ? ' class="uk-visible@s"' : '' ?>><?= h($currentLabel) ?></span>
         <span uk-icon="icon: chevron-down" aria-hidden="true"></span>
     </button>
     <div class="language-switcher__menu" uk-dropdown="mode: click; pos: bottom-right">

@@ -6,6 +6,7 @@ namespace Uikit\Test\TestCase;
 use App\Application;
 use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
+use Laminas\Diactoros\Uri;
 use PHPUnit\Framework\TestCase;
 use Uikit\View\AppView;
 use Uikit\View\Helper\MenuHelper;
@@ -82,6 +83,25 @@ class MenuHelperIntegrationTest extends TestCase
     public function testAccountingPermissionWithoutTenantIsDenied(): void
     {
         self::assertFalse(\Accounting\Menu\AdminMenuAdapter::isMenuItemAllowed(new ServerRequest(), 'accounting.coa.read'));
+    }
+
+    public function testSurfaceMenuOpensOnlyTheActiveTrailOnItsOwnOrigin(): void
+    {
+        $request = (new ServerRequest(['base' => '/lab']))->withUri(new Uri('https://app.alpha.test/reports?page=2'));
+        $view = new AppView($request);
+        $helper = $view->helpers()->get('Menu');
+        $menu = $helper->surfaceMenu('workspace', [
+            ['id' => 'reports', 'label' => 'Reports', 'url' => null, 'children' => [
+                ['id' => 'beta', 'label' => 'Beta', 'url' => 'https://app.beta.test/lab/reports', 'children' => []],
+                ['id' => 'alpha', 'label' => 'Alpha', 'url' => 'https://app.alpha.test/lab/reports', 'children' => []],
+            ]],
+        ]);
+        self::assertFalse($menu['reports']['beta']->isCurrent());
+        self::assertSame('alpha', $helper->IcingsMenu->getCurrentItem($menu)?->getName());
+        $html = $view->element('Uikit.Menu/admin', ['menu' => $menu]);
+        self::assertStringContainsString('uk-active uk-parent uk-open', $html);
+        self::assertStringContainsString('/lab/reports" aria-current="page"', $html);
+        self::assertSame(1, substr_count($html, 'aria-current="page"'));
     }
 
     public function testAnonymousUserCannotSeeRestrictedItems(): void

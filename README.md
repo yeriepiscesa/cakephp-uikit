@@ -421,6 +421,8 @@ Search behavior dan template `BusinessUsers/Admin/Tenants/index.php` untuk
 contoh lengkap. Elemen `Uikit.list_action_buttons` menyediakan aksi baris;
 controller tetap wajib memeriksa izin aksi.
 
+Untuk checkbox bersama, gunakan `Uikit.checkbox` dengan `field`, `label`, dan `options` opsional. Untuk pagination Previous/Next tanpa nomor halaman, gunakan `Uikit.prev_next_paginator` dengan `results` berupa koleksi terpaginasikan; parameter query tetap dipertahankan. `Uikit.table_paginator` tetap tersedia untuk pagination bernomor.
+
 URL daftar terakhir disimpan per plugin, prefix dan controller saat form dibuka
 dari daftar yang bersangkutan. Tombol Back to list dan Cancel menggunakannya,
 termasuk query string. Jika form dibuka langsung tanpa riwayat daftar yang

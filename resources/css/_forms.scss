@@ -1,5 +1,20 @@
 /* Forms */
 
+select[data-lookup-url] + .ts-wrapper.single .ts-control {
+    --ts-pr-caret: 2rem;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-end: 0.75rem;
+        transform: translateY(-50%);
+        border-block-start: 4px solid currentColor;
+        border-inline: 4px solid transparent;
+        pointer-events: none;
+    }
+}
+
 form {
     .error-message {
         color: #e74c3c;

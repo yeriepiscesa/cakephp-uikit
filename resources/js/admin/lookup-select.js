@@ -7,10 +7,16 @@ function getNestedValue(object, path) {
 }
 
 function formatLabel(item, labelFields) {
-    return labelFields
+    const label = labelFields
         .map((field) => getNestedValue(item, field))
         .filter(Boolean)
         .join(', ');
+
+    if (label !== '') {
+        return label;
+    }
+
+    return item.text ?? item.name ?? String(item.id ?? '');
 }
 
 function initLookupSelects() {
@@ -99,7 +105,12 @@ function initLookupSelects() {
             },
             render: {
                 option(item, escape) {
-                    return `<div>${escape(formatLabel(item, labelFields))}</div>`;
+                    const label = escape(formatLabel(item, labelFields));
+                    const isSelected = String(item.id) === String(this.getValue());
+
+                    return isSelected
+                        ? `<div class="uk-text-bold">${label}</div>`
+                        : `<div>${label}</div>`;
                 },
                 item(item, escape) {
                     return `<div>${escape(formatLabel(item, labelFields))}</div>`;

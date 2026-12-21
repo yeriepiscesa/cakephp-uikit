@@ -117,13 +117,14 @@ body.toolbar-mode .admin-header .uk-logo { display:flex; }
     padding-bottom:20px;
 }
 
-/* Admin create and edit forms share the same surface and title hierarchy. */
-.admin-content-inner:has(> form.uk-form-stacked) > .admin-page-header {
+/* Listing, form, and detail views share the same page title hierarchy. */
+.admin-content-inner > .admin-page-header {
     margin-bottom:26px !important;
     gap:16px;
 }
-.admin-content-inner:has(> form.uk-form-stacked) > .admin-page-header h2 {
-    font-size:27px;
+.admin-content-inner > .admin-page-header h1,
+.admin-content-inner > .admin-page-header h2 {
+    font-size:22px;
     font-weight:700;
     letter-spacing:-.03em;
 }
@@ -141,7 +142,7 @@ body.toolbar-mode .admin-header .uk-logo { display:flex; }
 @media(max-width:600px) {
     .admin-content-inner > form.uk-form-stacked,
     .admin-content-inner > .admin-view-container { padding:18px; }
-    .admin-content-inner:has(> form.uk-form-stacked) > .admin-page-header { align-items:flex-start; flex-wrap:wrap; }
+    .admin-content-inner > .admin-page-header { align-items:flex-start; flex-wrap:wrap; }
 }
 
 .admin-page-subtitle { color:#7b899a; margin:8px 0 0; line-height:1.5; }
